@@ -882,7 +882,9 @@ which is lock-free, as shown in \fig{fig:progress-type}.
 \label{SPMC-solution4}
 In addition to reducing granularity, 
 there is another way to avoid the situation where one consumer acquires the lock on the job queue, gets suspended, and blocks other consumers, as described in \secref{spmc-solution2}.
-As described in \secref{cas}, we can use \textsc{CAS} with a loop to ensure that the write operation achieves semantic atomicity.
+As described in \secref{cas}, we can replace a lock with \textsc{CAS} in a retry loop.
+Because \textsc{CAS} provides atomic compare-and-swap, the loop retries on contention and proceeds once the current value matches the expected value.
+This prevents a suspended consumer from blocking other consumers and from further stalling the overall system.
 
 Unlike \secref{spmc-solution2}, 
 which uses a shared resource (e.g., an advanced form of a mutex lock) for blocking synchronization,
