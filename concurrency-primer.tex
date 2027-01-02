@@ -733,6 +733,8 @@ However, it does not guarantee that starvation will not occur.
 \textbf{Obstruction-Free} At any given time, if there is only a single thread operating without interference from other threads, 
 its instructions can be completed within a finite time. However, when threads are working concurrently, 
 it does not guarantee progress.
+This stems from livelock rather than deadlock: deadlock happens when circular waiting makes one thread block another thread.
+In contrast, in an obstruction-free system, suspending interfering threads can make a solo thread complete within a finite time.
 
 Therefore, we can understand their three relationships as follows:
 obstruction-free includes lock-free and lock-free includes wait-free.
@@ -746,11 +748,10 @@ This ensures that the overall system can always make progress.
 In a lock-free system, at Time 1, Thread 1 may cause other threads to wait while it performs its operation. 
 However, even if Thread 1 suspends at Time 2, it does not subsequently block other threads. 
 This allows Thread 2 to make progress at Time 3, ensuring that the overall system continues to make progress even if one thread is suspended. 
-In an obstruction-free system, when Thread 1 is suspended at Time 2, 
-it causes other threads to be blocked as a result. This means that by Time 3, 
-Thread 2 and Thread 3 are still waiting, preventing the system from making progress thereafter. 
-Therefore, obstruction-free systems may halt progress if one thread is suspended, 
-leading to the potential blocking of other threads and even stalling the system.}
+In an obstruction-free system, at Time 1, when Thread 1 operates without interference from other threads, Thread 1 can make progress.
+However, at Time 2, Thread 1 faces interference from Thread 2. 
+Although both threads are still running, they fail to make progress for the whole system.
+This can occur in a livelock, as described in \secref{concurrency-tool}.}
 \label{fig:progress-type}
 \end{figure}
 
@@ -881,7 +882,9 @@ which is lock-free, as shown in \fig{fig:progress-type}.
 \label{SPMC-solution4}
 In addition to reducing granularity, 
 there is another way to avoid the situation where one consumer acquires the lock on the job queue, gets suspended, and blocks other consumers, as described in \secref{spmc-solution2}.
-As described in \secref{cas}, we can use \textsc{CAS} with a loop to ensure that the write operation achieves semantic atomicity.
+As described in \secref{cas}, we can replace a lock with \textsc{CAS} in a retry loop.
+Because \textsc{CAS} provides atomic compare-and-swap, the loop retries on contention and proceeds once the current value matches the expected value.
+This prevents a suspended consumer from blocking other consumers and from further stalling the overall system.
 
 Unlike \secref{spmc-solution2}, 
 which uses a shared resource (e.g., an advanced form of a mutex lock) for blocking synchronization,
